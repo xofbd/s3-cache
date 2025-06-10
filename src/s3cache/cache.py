@@ -1,0 +1,76 @@
+import logging
+import pickle
+import re
+
+import boto3
+
+
+class Cache(set):
+    def __init__(self, *args, s3_uri=None, **kwargs):
+        """
+        Cache that resides in S3.
+
+        args:
+            s3_uri (string): URI of cache blob in S3. Defaults to None, a cache
+            that does not persist.
+        """
+        super().__init__(*args, **kwargs)
+        self.s3_uri = s3_uri
+
+        if self.s3_uri is None:
+            logging.warning("No S3 URI specified, cache will not persist in S3.")
+            return
+        self._set_bucket_and_key()
+        self._download_cache()
+
+    def _set_bucket_and_key(self):
+        match = re.search("^s3://(.+)/(.+)", self.s3_uri)
+        bucket = match.group(1)
+        key = match.group(2)
+        self.s3_key = key
+        self.bucket = bucket
+
+    def _download_cache(self):
+        """Download cache from S3"""
+        s3 = boto3.client("s3")
+        stream = s3.get_object(Bucket=self.bucket, Key=self.s3_key)["Body"].read()
+        self.update(pickle.loads(stream))
+
+    def not_in(self, keys):
+        """Return keys not in the cache"""
+        keys = set(keys) if not isinstance(keys, set) else keys
+        return keys - self
+
+    def refresh(self, keys):
+        """Refresh cache with only the provided keys"""
+        self.clear()
+        self.update(keys)
+
+    def upload(self):
+        """Upload the current cache to S3"""
+        if self.s3_uri is None:
+            logging.warning("Cache is not persisted to S3.")
+            return
+
+        bytes_ = pickle.dumps(set(self))
+        s3 = boto3.client("s3")
+        s3.put_object(Body=bytes_, Bucket=self.bucket, Key=self.s3_key)
+
+
+def cacher(func):
+    """Decorator to easily apply function caching
+
+    The following steps are followed:
+    1. Cache is downloaded from S3 or freshly created
+    2. Function argument are checked against the cache, filtering out those
+    that are new (not in the cache)
+    3. Function is called with just the remaining keys
+    4. Cache is renewed with the keys the function was originally called
+    5. Cache is serialzed and uploaded to S3
+    """
+    pass
+    # def wrapped(bucket=None):
+    #    # def wrapper(func, keys, *args, **kwargs):
+    #    #    cache = Cache(bucket=bucket)
+    #    #    keys_new = cache.not_in(keys)
+    #    #    ret_val = func(keys_new, *args, **kwargs)
