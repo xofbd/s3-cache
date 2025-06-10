@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "s3cache"
+version = "0.1.0"
+description = "A simple cache that resides in AWS S3"
+authors = ["Don Fox <dfox09@gmail.com>"]
+license = "MIT"
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+boto3 = "^1.19.0"
+
+
+[tool.poetry.group.dev.dependencies]
+moto = "5.1.5"
+pytest = "8.4.0"
+flake8 = "7.2.0"
+pytest-cov = "^6.1.1"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[flake8]
+max-line-length = 88
