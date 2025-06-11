@@ -64,20 +64,24 @@ class Cache(set):
         s3.put_object(Body=bytes_, Bucket=self.bucket, Key=self.s3_key)
 
 
-def cacher(func):
+def cacher(s3_uri=None):
     """Decorator to easily apply function caching
 
     The following steps are followed:
     1. Cache is downloaded from S3 or freshly created
-    2. Function argument are checked against the cache, filtering out those
-    that are new (not in the cache)
+    2. Function argument iterabke is checked against the cache, filtering out
+    those that are new (not in the cache)
     3. Function is called with just the remaining keys
     4. Cache is renewed with the keys the function was originally called
     5. Cache is serialzed and uploaded to S3
     """
-    pass
-    # def wrapped(bucket=None):
-    #    # def wrapper(func, keys, *args, **kwargs):
-    #    #    cache = Cache(bucket=bucket)
-    #    #    keys_new = cache.not_in(keys)
-    #    #    ret_val = func(keys_new, *args, **kwargs)
+    def wrapped(func):
+        def wrapper(keys, *args, **kwargs):
+            cache = Cache(s3_uri=s3_uri)
+            keys_new = cache.not_in(keys)
+            ret_val = func(keys_new, *args, **kwargs)
+            cache.refresh(keys)
+            cache.upload()
+            return ret_val
+        return wrapper
+    return wrapped
