@@ -3,6 +3,7 @@ import pickle
 import re
 
 import boto3
+from botocore.exceptions import ClientError
 
 
 class Cache(set):
@@ -33,7 +34,13 @@ class Cache(set):
     def _download_cache(self):
         """Download cache from S3"""
         s3 = boto3.client("s3")
-        stream = s3.get_object(Bucket=self.bucket, Key=self.s3_key)["Body"].read()
+
+        try:
+            stream = s3.get_object(Bucket=self.bucket, Key=self.s3_key)["Body"].read()
+        except ClientError:
+            logging.info("No previous cache found with S3 URI")
+            return
+
         self.update(pickle.loads(stream))
 
     def not_in(self, keys):

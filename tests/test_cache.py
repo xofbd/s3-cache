@@ -1,3 +1,4 @@
+import logging
 import pickle
 
 from moto import mock_aws
@@ -31,6 +32,21 @@ def test_init_cache_no_s3_uri(caplog):
     assert caplog.records[0].levelname == "WARNING"
     assert "cache will not persist in s3" in caplog.text.lower()
     assert cache.s3_uri is None
+    assert not cache
+
+
+def test_init_cache_no_cache(caplog):
+    """
+    GIVEN S3 URI but no previously created cache in S3
+    WHEN a cache object is created
+    THEN an INFO is logged about no previous cache and an empty in memory
+    cache is created
+    """
+    caplog.set_level(logging.INFO)
+    cache = Cache(s3_uri="s3://my_bucket/my_new_cache.pkl")
+
+    assert caplog.records[-1].levelname == "INFO"
+    assert "no previous cache found with s3 uri" in caplog.text.lower()
     assert not cache
 
 
