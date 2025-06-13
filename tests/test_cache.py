@@ -42,10 +42,10 @@ def test_init_cache_no_cache(caplog):
     THEN an INFO is logged about no previous cache and an empty in memory
     cache is created
     """
-    caplog.set_level(logging.INFO)
+    caplog.set_level(logging.INFO, logger="s3cache.cache")
     cache = Cache(s3_uri="s3://my_bucket/my_new_cache.pkl")
 
-    assert caplog.records[-1].levelname == "INFO"
+    assert caplog.records[0].levelname == "INFO"
     assert "no previous cache found with s3 uri" in caplog.text.lower()
     assert not cache
 

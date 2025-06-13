@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "s3cache"
-version = "0.1.0"
+version = "0.1.1"
 description = "A simple cache that resides in AWS S3"
 authors = ["Don Fox <dfox09@gmail.com>"]
 license = "MIT"
