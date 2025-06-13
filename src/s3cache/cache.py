@@ -5,6 +5,9 @@ import re
 import boto3
 from botocore.exceptions import ClientError
 
+logger = logging.getLogger(__name__)
+logger.addHandler(logging.NullHandler())
+
 
 class Cache(set):
     def __init__(self, *args, s3_uri=None, **kwargs):
@@ -19,7 +22,7 @@ class Cache(set):
         self.s3_uri = s3_uri
 
         if self.s3_uri is None:
-            logging.warning("No S3 URI specified, cache will not persist in S3.")
+            logger.warning("No S3 URI specified, cache will not persist in S3.")
             return
         self._set_bucket_and_key()
         self._download_cache()
@@ -38,7 +41,7 @@ class Cache(set):
         try:
             stream = s3.get_object(Bucket=self.bucket, Key=self.s3_key)["Body"].read()
         except ClientError:
-            logging.info("No previous cache found with S3 URI")
+            logger.info("No previous cache found with S3 URI")
             return
 
         self.update(pickle.loads(stream))
@@ -56,7 +59,7 @@ class Cache(set):
     def upload(self):
         """Upload the current cache to S3"""
         if self.s3_uri is None:
-            logging.warning("Cache is not persisted to S3.")
+            logger.warning("Cache is not persisted to S3.")
             return
 
         bytes_ = pickle.dumps(set(self))
