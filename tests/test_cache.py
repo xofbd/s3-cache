@@ -11,12 +11,14 @@ def test_init_cache(s3_uri, keys, created_cache_in_s3):
     """
     GIVEN S3 URI and a created cache residing in S3
     WHEN a cache object is created with the S3 URI
-    THEN the cache has the S3 URI attribute and keys from the cache in S3
+    THEN the cache has the S3 URI attribute, keys from the cache in S3, and an
+    empty set representing the current cache
     """
     cache = Cache(s3_uri=s3_uri)
 
     assert cache.s3_uri == s3_uri
     assert cache == keys
+    assert not cache.current
 
 
 def test_init_cache_no_s3_uri(caplog):
@@ -101,3 +103,15 @@ def test_cache_upload_no_s3(cache_populated, caplog):
     assert len(caplog.records) == 1
     assert caplog.records[0].levelname == "WARNING"
     assert "cache is not persisted to s3" in caplog.text.lower()
+
+
+def test_cache_add_to_current(cache_populated):
+    """
+    GIVEN a cache object
+    WHEN cache.add_to_current is called with a new key
+    THEN that new key is in the current set
+    """
+    key_new = ("a", 1)
+    cache_populated.add_to_current(key_new)
+
+    assert key_new in cache_populated.current

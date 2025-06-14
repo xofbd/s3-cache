@@ -20,6 +20,7 @@ class Cache(set):
         """
         super().__init__(*args, **kwargs)
         self.s3_uri = s3_uri
+        self.current = set()
 
         if self.s3_uri is None:
             logger.warning("No S3 URI specified, cache will not persist in S3.")
@@ -45,6 +46,10 @@ class Cache(set):
             return
 
         self.update(pickle.loads(stream))
+
+    def add_to_current(self, key):
+        """Add key to current in memory cache"""
+        self.current.add(key)
 
     def not_in(self, keys):
         """Return keys not in the cache"""
