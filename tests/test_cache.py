@@ -11,12 +11,14 @@ def test_init_cache(s3_uri, keys, created_cache_in_s3):
     """
     GIVEN S3 URI and a created cache residing in S3
     WHEN a cache object is created with the S3 URI
-    THEN the cache has the S3 URI attribute and keys from the cache in S3
+    THEN the cache has the S3 URI attribute, keys from the cache in S3, and an
+    empty set representing the current cache
     """
     cache = Cache(s3_uri=s3_uri)
 
     assert cache.s3_uri == s3_uri
     assert cache == keys
+    assert not cache.current
 
 
 def test_init_cache_no_s3_uri(caplog):
@@ -66,12 +68,29 @@ def test_cache_refresh(cache_populated):
     """
     GIVEN a populated cache
     WHEN cache.refresh is called with new keys
-    THEN the cache contains only the new keys
+    THEN the cache contains only the new keys and the current cache has been
+    cleared
     """
     keys = {("a", -1), ("b", -2), ("c", -3), ("d", 4)}
     cache_populated.refresh(keys)
 
     assert keys == cache_populated
+    assert not cache_populated.current
+
+
+def test_cache_refresh_with_current(cache_populated):
+    """
+    GIVEN a populated cache
+    WHEN cache.refresh is called without args
+    THEN the cache contains only the keys from the current cache and current
+    cache is reset
+    """
+    keys = {("a", -1), ("b", -2), ("c", -3), ("d", 4)}
+    cache_populated.current = keys.copy()
+    cache_populated.refresh()
+
+    assert keys == cache_populated
+    assert not cache_populated.current
 
 
 @mock_aws
@@ -101,3 +120,15 @@ def test_cache_upload_no_s3(cache_populated, caplog):
     assert len(caplog.records) == 1
     assert caplog.records[0].levelname == "WARNING"
     assert "cache is not persisted to s3" in caplog.text.lower()
+
+
+def test_cache_add_to_current(cache_populated):
+    """
+    GIVEN a cache object
+    WHEN cache.add_to_current is called with a new key
+    THEN that new key is in the current set
+    """
+    key_new = ("a", 1)
+    cache_populated.add_to_current(key_new)
+
+    assert key_new in cache_populated.current
