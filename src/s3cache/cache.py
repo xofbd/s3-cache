@@ -56,10 +56,13 @@ class Cache(set):
         keys = set(keys) if not isinstance(keys, set) else keys
         return keys - self
 
-    def refresh(self, keys):
+    def refresh(self, keys=None):
         """Refresh cache with only the provided keys"""
+        if keys is None:
+            return self.refresh(keys=self.current)
         self.clear()
         self.update(keys)
+        self.current.clear()
 
     def upload(self):
         """Upload the current cache to S3"""

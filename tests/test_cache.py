@@ -68,12 +68,29 @@ def test_cache_refresh(cache_populated):
     """
     GIVEN a populated cache
     WHEN cache.refresh is called with new keys
-    THEN the cache contains only the new keys
+    THEN the cache contains only the new keys and the current cache has been
+    cleared
     """
     keys = {("a", -1), ("b", -2), ("c", -3), ("d", 4)}
     cache_populated.refresh(keys)
 
     assert keys == cache_populated
+    assert not cache_populated.current
+
+
+def test_cache_refresh_with_current(cache_populated):
+    """
+    GIVEN a populated cache
+    WHEN cache.refresh is called without args
+    THEN the cache contains only the keys from the current cache and current
+    cache is reset
+    """
+    keys = {("a", -1), ("b", -2), ("c", -3), ("d", 4)}
+    cache_populated.current = keys.copy()
+    cache_populated.refresh()
+
+    assert keys == cache_populated
+    assert not cache_populated.current
 
 
 @mock_aws
