@@ -37,6 +37,20 @@ def test_init_cache_no_s3_uri(caplog):
     assert not cache
 
 
+def test_s3_validation(caplog, s3_uri_invalid):
+    """
+    GIVEN S3 URI that is not valid
+    WHEN a cache object is created with the S3 URI
+    THEN a warning is logged and the in-memory cache is empty
+    """
+    cache = Cache(s3_uri=s3_uri_invalid)
+
+    assert len(caplog.records) == 1
+    assert caplog.records[0].levelname == "WARNING"
+    assert "invalid s3 uri, cache will not persist in s3" in caplog.text.lower()
+    assert not cache
+
+
 def test_init_cache_no_cache(caplog):
     """
     GIVEN S3 URI but no previously created cache in S3

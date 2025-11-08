@@ -25,8 +25,15 @@ class Cache(set):
         if self.s3_uri is None:
             logger.warning("No S3 URI specified, cache will not persist in S3.")
             return
+        if not self._validate_s3(self.s3_uri):
+            logger.warning("Invalid S3 URI, cache will not persist in S3.")
+            return
         self._set_bucket_and_key()
         self._download_cache()
+
+    @staticmethod
+    def _validate_s3(s3_uri):
+        return re.search(r"s3://(.+)/(.+)", s3_uri)
 
     def _set_bucket_and_key(self):
         match = re.search("^s3://(.+)/(.+)", self.s3_uri)

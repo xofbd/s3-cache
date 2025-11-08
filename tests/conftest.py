@@ -14,6 +14,11 @@ def s3_uri():
 
 
 @pytest.fixture
+def s3_uri_invalid():
+    return "my_bucket/my_cache.pkl"
+
+
+@pytest.fixture
 def keys():
     return {("a", 1), ("b", 2), ("c", 3)}
 
